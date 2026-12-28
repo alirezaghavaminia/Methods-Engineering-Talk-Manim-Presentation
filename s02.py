@@ -257,13 +257,13 @@ class S02_Rewind(MarkedSlide):
             text.move_to(card)
             old = VGroup(heading, drawing, card, text)
 
+            if day is not None:          # the triangle moves first
+                self.play(marker.animate.move_to(pointer(day)), run_time=1)
             self.play(FadeIn(heading), Create(drawing), run_time=1.2)
             self.play(FadeIn(card, text[0]))
             self.play(FadeIn(text[1:], shift=UP * 0.2))
 
             changes = [Transform(health_a, gauge("P-101A", a, 3.4))]
-            if day is not None:
-                changes.append(marker.animate.move_to(pointer(day)))
             if date == "02:10":
                 changes.append(Transform(health_b, gauge("P-101B", 1.0, 2.95, MUTED)))
             self.play(*changes)
