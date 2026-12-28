@@ -1,4 +1,5 @@
 from style import *
+from isolator import show_pump, show_isolator
 import numpy as np
 import textwrap
 
@@ -27,7 +28,7 @@ def lines(*pts, colour=INK, width=5):
 def work_order():
     sheet = RoundedRectangle(width=2.6, height=2.5, corner_radius=0.1, color=INK)
     rows = VGroup(*[lines((-0.7, y), (0.7, y), colour=MUTED) for y in (0.8, 0.45, 0.1)])
-    text = label('"pump repaired"', 20, GOLD).move_to(DOWN * 0.5)
+    text = label('"Pump Repaired"', 20, GOLD).move_to(DOWN * 0.5)
     return VGroup(sheet, rows, text)
 
 
@@ -65,9 +66,18 @@ def wash_down():
 
 
 def oil_sample():
-    glass = lines((-0.5, 1.2), (-0.5, -0.9), (-0.3, -1.1), (0.3, -1.1), (0.5, -0.9), (0.5, 1.2))
-    oil = Rectangle(width=0.94, height=1.2, stroke_width=0, fill_color="#8A6A2F", fill_opacity=1).move_to([0, -0.2, 0])
-    water = Rectangle(width=0.94, height=0.28, stroke_width=0, fill_color=FLOW, fill_opacity=1).move_to([0, -0.92, 0])
+    def bottom(y_top):
+        """The part of the round-bottomed tube below the level y_top."""
+        r, cy = 0.47, -0.6
+        a = np.arcsin((y_top - cy) / r)
+        return [[r * np.cos(t), cy + r * np.sin(t), 0] for t in np.linspace(PI - a, TAU + a, 40)]
+
+    water = Polygon(*bottom(-0.82), stroke_width=0, fill_color=FLOW, fill_opacity=1)
+    oil_pts = [[-0.47, 0.4, 0]] + [[0.47 * np.cos(t), -0.6 + 0.47 * np.sin(t), 0]
+                                   for t in np.linspace(PI, TAU, 40)] + [[0.47, 0.4, 0]]
+    oil = Polygon(*oil_pts, stroke_width=0, fill_color="#8A6A2F", fill_opacity=1)
+    glass = VGroup(lines((-0.5, 1.2), (-0.5, -0.6)), lines((0.5, -0.6), (0.5, 1.2)),
+                   Arc(radius=0.5, start_angle=PI, angle=PI, color=INK, stroke_width=5).shift(DOWN * 0.6))
     tag = label("water", 22, FLOW).move_to([1.2, -0.9, 0])
     return VGroup(oil, water, glass, tag)
 
@@ -108,20 +118,20 @@ def both_down():
 
 # date, event, who knows, why it seemed reasonable, drawing, health of A, day, notes
 MOMENTS = [
-    ("Months earlier", 'A bearing job on P-101A is closed: "pump repaired".',
-     "Maintenance, CMMS", "The pump was running again.", work_order, 1.0, None,
-     "Months earlier, a bearing job on A was closed with two words. No cause was recorded."),
-    ("Day -42", "Vibration starts to rise. CM raises a work request.",
+    ("Day -60", 'A bearing job on P-101A is closed: "Pump Repaired".',
+     "Maintenance, CMMS, Operations", "The pump was running again.", work_order, 1.0, -60,
+     "Day minus 60, the day after the last repair. The work order is closed with two words. No cause is recorded."),
+    ("Day -42", "Vibration starts to rise. CM raises a work order to repair the pump.",
      "Condition Monitoring", "The warning is given, so CM has done its job.", vibration, 0.8, -42,
-     "Day minus 42. CM sees the first sign and raises a work request."),
-    ("Day -40", "The request gets a low priority.",
+     "Day minus 42. CM sees the first sign and raises a work order."),
+    ("Day -40", "The work order gets a low priority.",
      "Planning, Production", "The pump still delivers full flow.", low_priority, 0.78, -40,
-     "Two days later the request is rated low. The pump still delivers full flow."),
+     "Two days later the work order is rated low. The pump still delivers full flow."),
     ("Day -35", "The weekly test run of P-101B is postponed.",
-     "Shift crew", 'The unit is busy, and the standby is "there".', postponed_test, 0.72, -35,
-     "The standby test is postponed. No new date, no alert. The next weeks go the same way."),
+     "Shift crew", 'The unit is busy and the standby is "there". Operators believe most shutdowns happen during changeovers, so it is not "the right time".', postponed_test, 0.72, -35,
+     "The standby test is postponed, with no new date and no alert. Many operators believe changeovers cause most shutdowns. It is a common misbelief."),
     ("Day -30", "A wash-down hose sprays the bearing housing.",
-     "Operator", "Housekeeping is a good habit.", wash_down, 0.65, -30,
+     "Operator", "It cools the equipment, and housekeeping is a good habit.", wash_down, 0.65, -30,
      "An operator washes down the area. The spray reaches the bearing housing of A."),
     ("Day -25", "The oil sample shows water. The oil is changed.",
      "Lab, CM", "Bad oil out, fresh oil in.", oil_sample, 0.55, -25,
@@ -142,48 +152,96 @@ MOMENTS = [
 
 
 def day_x(day):
-    return interpolate(-5.5, 5.5, (day + 42) / 42)
+    return interpolate(-5.5, 5.5, (day + 60) / 60)
+
+
+def timeline():
+    axis = Line([day_x(-60), -3.2, 0], [day_x(0), -3.2, 0], color=MUTED)
+    ticks, names = VGroup(), VGroup()
+    for d in range(-60, 1):
+        big = d % 10 == 0
+        ticks.add(Line(ORIGIN, UP * (0.2 if big else 0.08), color=INK if big else MUTED,
+                       stroke_width=2).move_to([day_x(d), -3.2, 0], DOWN))
+        if big:
+            names.add(label(f"Day {d}" if d else "02:10", 18, MUTED).move_to([day_x(d), -3.45, 0]))
+    return VGroup(axis, ticks, names)
+
+
+def pointer(day):
+    tri = Triangle(color=BAD, fill_opacity=1, stroke_width=0).rotate(PI).scale_to_fit_height(0.24)
+    return tri.move_to([day_x(day), -2.83, 0])
+
+
+TURN_M, TURN_H = 30, 5          # whole turns, so the hands finish on 02:10
 
 
 class S02_Rewind(MarkedSlide):
     def construct(self):
-        # Step 1: wind the clock back
-        face = Circle(radius=1.3, color=INK, stroke_width=5)
-        ticks = VGroup(*[Line(1.1 * UP, 1.25 * UP, stroke_width=3).rotate(-i * TAU / 12, about_point=ORIGIN)
-                         for i in range(12)])
-        hour = Line(ORIGIN, 0.7 * UP, stroke_width=7).rotate(-TAU * (2 + 10 / 60) / 12, about_point=ORIGIN)
-        minute = Line(ORIGIN, 1.0 * UP, stroke_width=4).rotate(-TAU * 10 / 60, about_point=ORIGIN)
-        title = label("Rewind: 42 days", 40).shift(DOWN * 2.2)
+        # Step 1: wind the clock back 60 days
+        centre = UP * 0.7
+        face = Circle(radius=1.6, color=INK, stroke_width=5).shift(centre)
+        ticks = VGroup(*[Line(1.38 * UP, 1.53 * UP, stroke_width=3).rotate(-i * TAU / 12, about_point=ORIGIN)
+                         for i in range(12)]).shift(centre)
+        p = ValueTracker(0)
+        ease = rate_functions.ease_in_out_cubic
 
-        self.next_slide(notes="Let us wind the clock back. Watch the same pumps, one moment at a time.")
-        self.play(FadeIn(face, ticks, hour, minute))
-        self.play(
-            Rotate(minute, 6 * TAU, about_point=ORIGIN),
-            Rotate(hour, TAU / 2, about_point=ORIGIN),
-            FadeIn(title), run_time=3,
-        )
+        def hand(turns, start, length, width):
+            def draw():
+                now = p.get_value()
+                angle = start + TAU * turns * ease(now)
+                sweep = TAU * turns * (ease(now) - ease(max(now - 0.012, 0)))
+                sweep = min(sweep, 2.4)
+                group = VGroup()
+                for k in range(16, -1, -1):          # faint trailing copies = motion blur
+                    if k and sweep < 0.03:
+                        continue
+                    group.add(Line(centre, centre + length * UP, stroke_width=width,
+                                   stroke_opacity=1 if k == 0 else 0.3 * (1 - k / 17))
+                              .rotate(angle - sweep * k / 16, about_point=centre))
+                return group
+            return always_redraw(draw)
+
+        hour = hand(TURN_H, -TAU * (2 + 10 / 60) / 12, 0.85, 8)
+        minute = hand(TURN_M, -TAU * 10 / 60, 1.3, 5)
+
+        def counter():
+            d = -round(60 * ease(p.get_value()))
+            return label(f"Day {d}" if d else "02:10", 40, BAD).move_to(DOWN * 1.7)
+
+        count = always_redraw(counter)
+        line = timeline()
+        marker = always_redraw(lambda: pointer(-60 * ease(p.get_value())))
+        title = label("Rewind: 60 days", 36).to_edge(UP, buff=0.4)
+
+        self.next_slide(notes="Let us wind the clock back sixty days. Watch the same pumps, one moment at a time.")
+        self.play(FadeIn(face, ticks, hour, minute, count, line, marker, title))
+        self.wait(0.5)
+        self.play(p.animate.set_value(1), run_time=6, rate_func=linear)
         self.mark_end()
+        for m in (hour, minute, count, marker):
+            m.clear_updaters()
 
         # Steps 2-11: one moment per click
         health_a = gauge("P-101A", 1.0, 3.4)
         health_b = gauge("P-101B", 1.0, 2.95)
-        axis = Line([-5.5, -3.2, 0], [5.5, -3.2, 0], color=MUTED)
-        ends = VGroup(label("Day -42", 18, MUTED).next_to(axis.get_start(), DOWN, buff=0.15),
-                      label("02:10", 18, MUTED).next_to(axis.get_end(), DOWN, buff=0.15))
-        marker = Dot(axis.get_start(), radius=0.11, color=INK)
         old = VGroup()
+        resumed = False
 
         for i, (date, event, who, why, art, a, day, notes) in enumerate(MOMENTS):
-            self.next_slide(notes=notes)
+            if not resumed:
+                self.next_slide(notes=notes)
+            resumed = False
             if i == 0:
-                self.play(*[FadeOut(m) for m in self.mobjects])
-                self.play(FadeIn(health_a, health_b, axis, ends))
+                self.play(FadeOut(face, ticks, hour, minute, count, title))
+                self.clear()
+                self.add(line, marker)
+                self.play(FadeIn(health_a, health_b))
             else:
                 self.play(FadeOut(old, shift=LEFT * 0.5), run_time=0.5)
 
             heading = label(date, 44, BAD if date == "02:10" else INK).to_corner(UL, buff=0.5)
             drawing = art().move_to([-3.6, 0, 0])
-            card = RoundedRectangle(width=7.0, height=3.8, corner_radius=0.2, stroke_width=0,
+            card = RoundedRectangle(width=7.0, height=4.4, corner_radius=0.2, stroke_width=0,
                                     fill_color=CARD, fill_opacity=1).move_to([2.6, 0, 0])
             def wrap(t, size, colour=INK):
                 return label(textwrap.fill(t, 36), size, colour, line_spacing=0.8)
@@ -205,15 +263,26 @@ class S02_Rewind(MarkedSlide):
 
             changes = [Transform(health_a, gauge("P-101A", a, 3.4))]
             if day is not None:
-                if marker not in self.mobjects:
-                    marker.move_to([day_x(day), -3.2, 0])
-                    changes.append(FadeIn(marker))
-                else:
-                    changes.append(marker.animate.move_to([day_x(day), -3.2, 0]))
+                changes.append(marker.animate.move_to(pointer(day)))
             if date == "02:10":
                 changes.append(Transform(health_b, gauge("P-101B", 1.0, 2.95, MUTED)))
             self.play(*changes)
             self.mark_end()
+
+            if art is wash_down:        # zoom in: how can water get into the oil?
+                for show, note in (
+                    (show_pump, "Where is the bearing isolator? It seals the shaft where it leaves the bearing housing. It is not the mechanical seal."),
+                    (show_isolator, "A healthy isolator throws the water off. A worn one lets it through into the oil."),
+                ):
+                    self.next_slide(notes=note)
+                    self.play(*[FadeOut(m) for m in self.mobjects])
+                    show(self)
+                    self.mark_end()
+                self.next_slide(notes=MOMENTS[i + 1][-1])
+                self.play(*[FadeOut(m) for m in self.mobjects])
+                old = VGroup()
+                self.play(FadeIn(health_a, health_b, line, marker))
+                resumed = True
 
         # The two closing lines
         self.next_slide(notes="Pause. Let the room read it.")
