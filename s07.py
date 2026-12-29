@@ -174,7 +174,7 @@ class S07_SixPatterns(MarkedSlide):
         self.next_slide(notes="(1.5 min) Ask the room first. Our bearing failed because water got into "
                               "the oil. That can happen to a new bearing as easily as to an old one, so a "
                               "yearly replacement is no reliable protection. Watch its condition and remove "
-                              "the water. Next: how much warning does condition monitoring give?")
+                              "the water. Next: how would we know the pattern for our own parts?")
         self.play(FadeOut(lines))
         title = headline("Back to P-101A")
         ask = label("Would a new bearing every year have saved us?", 36).shift(UP * 1.1)
