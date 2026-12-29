@@ -178,7 +178,7 @@ TURN_M, TURN_H = 30, 5          # whole turns, so the hands finish on 02:10
 class S02_Rewind(MarkedSlide):
     def construct(self):
         # Step 1: wind the clock back 60 days
-        centre = UP * 0.7
+        centre = UP * 0.45
         face = Circle(radius=1.6, color=INK, stroke_width=5).shift(centre)
         ticks = VGroup(*[Line(1.38 * UP, 1.53 * UP, stroke_width=3).rotate(-i * TAU / 12, about_point=ORIGIN)
                          for i in range(12)]).shift(centre)
@@ -211,10 +211,11 @@ class S02_Rewind(MarkedSlide):
         count = always_redraw(counter)
         line = timeline()
         marker = always_redraw(lambda: pointer(-60 * ease(p.get_value())))
-        title = label("Rewind: 60 days", 36).to_edge(UP, buff=0.4)
+        title = headline("Rewind: 60 days")
 
         self.next_slide(notes="Let us wind the clock back sixty days. Watch the same pumps, one moment at a time.")
-        self.play(FadeIn(face, ticks, hour, minute, count, line, marker, title))
+        self.play(*draw_title(title))
+        self.play(FadeIn(face, ticks, hour, minute, count, line, marker))
         self.wait(0.5)
         self.play(p.animate.set_value(1), run_time=6, rate_func=linear)
         self.mark_end()
@@ -244,7 +245,7 @@ class S02_Rewind(MarkedSlide):
             card = RoundedRectangle(width=7.0, height=4.4, corner_radius=0.2, stroke_width=0,
                                     fill_color=CARD, fill_opacity=1).move_to([2.6, 0, 0])
             def wrap(t, size, colour=INK):
-                return label(textwrap.fill(t, 36), size, colour, line_spacing=0.8)
+                return label(textwrap.fill(t, 36), size, colour, align=LEFT)
 
             text = VGroup(
                 wrap(event, 28),

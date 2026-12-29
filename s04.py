@@ -32,7 +32,7 @@ def flame():
 
 class S04_Apollo(MarkedSlide):
     def heading(self, text):
-        return label(text, 34).to_edge(UP, buff=0.45)
+        return headline(text, 36)
 
     def construct(self):
         # Step 1: the usual answer
@@ -41,7 +41,8 @@ class S04_Apollo(MarkedSlide):
         match = node("Match struck  (action)", ORANGE, [-4.3, -1.9, 0])
         self.next_slide(notes="What caused this fire? Most people say: the match. "
                               "Let them answer before you click.")
-        self.play(FadeIn(title), FadeIn(fire, scale=0.3))
+        self.play(*draw_title(title))
+        self.play(FadeIn(fire, scale=0.3))
         self.play(FadeIn(match, shift=UP * 0.3))
         self.mark_end()
 
@@ -72,7 +73,8 @@ class S04_Apollo(MarkedSlide):
         mid = node("Water in the oil", FLOW, [0, -0.2, 0])
         low = node("Isolator worn", FLOW, [0, -2.0, 0])
         first, second = link(top, mid), link(mid, low)
-        self.play(FadeIn(title, top))
+        self.play(*draw_title(title))
+        self.play(FadeIn(top))
         self.play(GrowArrow(first), FadeIn(mid))
         as_cause = label("a CAUSE, seen from above", 22, GOLD).next_to(mid, RIGHT, buff=0.4)
         self.play(FadeIn(as_cause))
@@ -91,7 +93,8 @@ class S04_Apollo(MarkedSlide):
         cond = node("Isolator is worn", FLOW, [3.0, -1.2, 0], 4.0)
         kinds = VGroup(label("ACTION", 22, ORANGE).next_to(act, DOWN),
                        label("CONDITION", 22, FLOW).next_to(cond, DOWN))
-        self.play(FadeIn(title, effect))
+        self.play(*draw_title(title))
+        self.play(FadeIn(effect))
         self.play(GrowArrow(link(effect, act)), FadeIn(act, kinds[0]))
         self.play(GrowArrow(link(effect, cond)), FadeIn(cond, kinds[1]))
         self.mark_end()
@@ -112,7 +115,8 @@ class S04_Apollo(MarkedSlide):
                   max_tip_length_to_length_ratio=0.2)
             for a, b in zip(items[:-1], items[1:])
         ])
-        self.play(FadeIn(title, items[0]))
+        self.play(*draw_title(title))
+        self.play(FadeIn(items[0]))
         for arrow, item in zip(links, items[1:]):
             self.play(GrowArrow(arrow), FadeIn(item), run_time=0.6)
         self.mark_end()
@@ -125,7 +129,8 @@ class S04_Apollo(MarkedSlide):
         water = node("Spray of water", ORANGE, [-4.0, 0.3, 0])
         gap = node("Worn gap", FLOW, [4.0, 0.3, 0])
         state = label("Apart: nothing happens", 28, MUTED).move_to(DOWN * 1.7)
-        self.play(FadeIn(title, water, gap, state))
+        self.play(*draw_title(title))
+        self.play(FadeIn(water, gap, state))
         self.wait(0.5)
         self.play(water.animate.move_to([-1.6, 0.3, 0]), gap.animate.move_to([1.6, 0.3, 0]), run_time=1.5)
         burst = Circle(radius=0.3, color=BAD, stroke_width=8).move_to([0, 0.3, 0])
@@ -149,6 +154,6 @@ class S04_Apollo(MarkedSlide):
                                    fill_color=CARD, fill_opacity=1).move_to([-2.4 + 0.75 * i, 1.9 - 0.76 * i, 0])
             words = label(f"{i + 1}.  {text}", 22).move_to(bar).align_to(bar, LEFT).shift(RIGHT * 0.3)
             stairs.add(VGroup(bar, words))
-        self.play(FadeIn(title))
+        self.play(*draw_title(title))
         self.play(LaggedStart(*[FadeIn(s, shift=RIGHT * 0.4) for s in stairs], lag_ratio=0.6), run_time=5)
         self.mark_end()

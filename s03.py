@@ -61,13 +61,14 @@ class S03_HandOffs(MarkedSlide):
     def construct(self):
         boxes = {n: box(n) for n in STEPS}
         links = arrows()
-        title = label("A failure is prevented only if every hand-off works", 32).to_edge(UP, buff=0.4)
+        title = headline("A failure is prevented only if every hand-off works", 32)
         sub = label("How work should flow", 22, MUTED).next_to(title, DOWN, buff=0.2)
 
         # Step 1: build the map
         self.next_slide(notes="This is how work is supposed to flow. Step 8 feeds step 1, "
                               "so weak information anywhere weakens the next cycle.")
-        self.play(FadeIn(title, sub))
+        self.play(*draw_title(title))
+        self.play(FadeIn(sub))
         for n in range(1, 9):
             self.play(FadeIn(boxes[n]), GrowArrow(links[n - 1]), run_time=0.45)
         self.mark_end()
