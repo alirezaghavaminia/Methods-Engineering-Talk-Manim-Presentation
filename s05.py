@@ -2,147 +2,199 @@ from style import *
 import numpy as np
 import textwrap
 
-CARD = "#181D26"
-ORANGE = "#FF9F43"
-COLOURS = {"effect": BAD, "action": ORANGE, "condition": FLOW, "unknown": GOLD}
-W, H = 3.1, 1.5
+INKD = "#111111"
+KINDS = {"effect": ("Primary Effect", "#0A6FE0", WHITE), "action": ("Action", "#EC1C24", WHITE),
+         "condition": ("Condition", "#008000", WHITE)}
+W, H = 3.2, 1.6
+COL, ROW = 5.1, 1.85
 
-# key: (parent, x, level, kind, cause, evidence)
+# key: (parent, column, row, kind, cause, evidence, end of the path)
 NODES = {
-    "top":     (None, 0.0, 0, "effect", "Lean amine flow lost", "DCS trend, 02:10"),
-    "a":       ("top", -6.0, 1, "condition", "P-101A seized", "Damaged bearing on inspection"),
-    "b":       ("top", 6.0, 1, "condition", "P-101B did not start", "Shift log"),
-    "kept":    ("a", -10.0, 2, "action", "A kept in service while failing", "Run hours, open work order"),
-    "bearing": ("a", -3.4, 2, "condition", "Bearing damaged", "Vibration trend, failed part"),
-    "prio":    ("kept", -11.7, 3, "action", "Repair given low priority", "Work order, Day -40"),
-    "spare":   ("kept", -8.3, 3, "condition", "No spare isolator", "Stores record"),
-    "turn":    ("bearing", -5.0, 3, "action", "Shaft turning under load", "Motor current"),
-    "water":   ("bearing", -1.6, 3, "condition", "Water in the oil", "Lab report, Day -25"),
-    "spray":   ("water", -3.3, 4, "action", "Hose sprayed the housing", "Operator interview"),
-    "worn":    ("water", 0.1, 4, "condition", "Isolator worn", "Removed part"),
-    "why":     ("worn", 0.1, 5, "unknown", "Why was it worn?  ?", 'Record says "Pump Repaired"'),
-    "start":   ("b", 2.4, 2, "action", "Start switched on", "Shift log"),
-    "starter": ("b", 5.8, 2, "condition", "Starter already failed", "Electrical test"),
-    "hidden":  ("b", 10.2, 2, "condition", "Fault not found before 02:10", "No test since before Day -35"),
-    "fault":   ("starter", 5.8, 3, "unknown", "Why did it fail?  ?", "Not yet examined"),
-    "postp":   ("hidden", 9.2, 3, "action", "Test run postponed", "Test log, Day -35"),
-    "alert":   ("hidden", 12.6, 3, "condition", "No overdue alert", "CMMS settings"),
+    "top":     (None, 0, 3.6, "effect", "Lean amine flow lost", "DCS trend", None),
+    "a":       ("top", 1, 1.6, "action", "P-101A seized", "Inspection", None),
+    "kept":    ("a", 2, 0.5, "action", "A kept in service while failing", "Run hours, work order", None),
+    "prio":    ("kept", 3, 0, "action", "Repair given low priority", "Work order, Day -40", "more"),
+    "spare":   ("kept", 3, 1, "condition", "No spare isolator", "Stores record", "more"),
+    "bearing": ("a", 2, 2.7, "condition", "Bearing damaged", "Failed part, vibration", None),
+    "turn":    ("bearing", 3, 2, "action", "Shaft turning under load", "Motor current", "stop"),
+    "water":   ("bearing", 3, 3.5, "condition", "Water in the oil", "Lab report, Day -25", None),
+    "spray":   ("water", 4, 3, "action", "Hose sprayed the housing", "Operator statement", "more"),
+    "worn":    ("water", 4, 4, "condition", "Isolator worn", "Removed part", "more"),
+    "b":       ("top", 1, 5.6, "condition", "P-101B did not start", "Shift log", None),
+    "start":   ("b", 2, 5, "action", "Operator switched on P-101B", "Shift log", "stop"),
+    "starter": ("b", 2, 6, "condition", "Starter already failed", "Electrical test", "more"),
+    "hidden":  ("b", 2, 7.5, "condition", "Fault not found before 02:10", "Test records", None),
+    "postp":   ("hidden", 3, 7, "action", "Test run postponed", "Test log, Day -35", "more"),
+    "alert":   ("hidden", 3, 8, "condition", "No overdue alert", "CMMS settings", "more"),
 }
 ACT_HERE = ["prio", "spare", "spray", "worn", "postp", "alert"]
 
 
-def world(key):
-    _, x, level, *_ = NODES[key]
-    return np.array([x, -2.3 * level, 0])
+def pos(key):
+    _, col, row, *_ = NODES[key]
+    return np.array([col * COL, -row * ROW, 0])
 
 
-def make_node(key):
-    _, _, _, kind, cause, evidence = NODES[key]
-    frame = RoundedRectangle(width=W, height=H, corner_radius=0.14, color=COLOURS[kind],
-                             fill_color=CARD, fill_opacity=1, stroke_width=5)
-    head = VGroup(*[label(t, 24) for t in textwrap.wrap(cause, 20)]).arrange(DOWN, buff=0.08)
-    proof = label(textwrap.fill(evidence, 30), 16, "#9CA3AF", slant=ITALIC, line_spacing=0.8)
-    words = VGroup(head, proof).arrange(DOWN, buff=0.14)
-    if words.width > W - 0.25:
-        words.scale_to_fit_width(W - 0.25)
-    return VGroup(frame, words).move_to(world(key))
+def text(t, size, colour=INKD, **kw):
+    return label(t, size, colour, sans=True, **kw)
 
 
-def make_link(key):
-    top = world(NODES[key][0]) + DOWN * H / 2
-    low = world(key) + UP * H / 2
-    mid = (top[1] + low[1]) / 2
-    path = [top, [top[0], mid, 0], [low[0], mid, 0], low]
-    return VMobject().set_points_as_corners([np.array(p) for p in path]).set_stroke(MUTED, 3)
+def card(key):
+    _, _, _, kind, cause, evidence, _ = NODES[key]
+    name, colour, ink = KINDS[kind]
+    box = Rectangle(width=W, height=H, stroke_color=INKD, stroke_width=2, fill_color=WHITE, fill_opacity=1)
+    bar = Rectangle(width=W, height=0.38, stroke_width=0, fill_color=colour, fill_opacity=1)
+    bar.align_to(box, UP)
+    head = text(name, 20, ink).move_to(bar).align_to(bar, LEFT).shift(RIGHT * 0.12)
+    body = text(textwrap.fill(cause, 22), 21, align=LEFT)
+    if body.width > W - 0.2:
+        body.scale_to_fit_width(W - 0.2)
+    body.move_to(box).shift(UP * 0.04).align_to(box, LEFT).shift(RIGHT * 0.12)
+    pill = RoundedRectangle(width=W - 0.3, height=0.34, corner_radius=0.16, stroke_color="#555555",
+                            stroke_width=1.5, fill_color="#E2E2E2", fill_opacity=1)
+    pill.align_to(box, DOWN).shift(UP * 0.1)
+    tick = Square(0.17, stroke_color=INKD, stroke_width=1, fill_color="#FFEB00", fill_opacity=1)
+    tick.move_to(pill).align_to(pill, LEFT).shift(RIGHT * 0.14)
+    proof = text(evidence, 16).next_to(tick, RIGHT, buff=0.1)
+    return VGroup(box, bar, head, body, pill, tick, proof).shift(pos(key))
+
+
+def rule(points):
+    return VMobject().set_points_as_corners([np.array(p) for p in points]).set_stroke("#444444", 2.5)
+
+
+def caused_by(start):
+    """The short line and the 'Caused By' box to the right of a card."""
+    line = rule([start, start + RIGHT * 0.25])
+    box = Rectangle(width=0.72, height=0.55, stroke_color=INKD, stroke_width=1.5,
+                    fill_color=WHITE, fill_opacity=1).next_to(line, RIGHT, buff=0)
+    words = text("Caused\nBy", 14).move_to(box)
+    return VGroup(line, box, words)
+
+
+def stub(key):                      # belongs to a parent card
+    return caused_by(pos(key) + RIGHT * W / 2)
+
+
+def wire(key):                      # from the parent's 'Caused By' to this card
+    start = pos(NODES[key][0]) + RIGHT * (W / 2 + 0.97)
+    end = pos(key) + LEFT * W / 2
+    mid = start[0] + 0.4
+    return rule([start, [mid, start[1], 0], [mid, end[1], 0], end])
+
+
+def ending(key):
+    """STOP sign, or the yellow 'more information needed' triangle."""
+    by = caused_by(pos(key) + RIGHT * W / 2)
+    start = by.get_right()
+    line = rule([start, start + RIGHT * 0.3])
+    if NODES[key][6] == "stop":
+        sign = RegularPolygon(8, color="#B00000", fill_color="#F0545C", fill_opacity=1,
+                              stroke_width=2).scale(0.34).rotate(PI / 8)
+        mark, note = text("STOP", 14, WHITE), "Desired\ncondition"
+    else:
+        sign = Triangle(color=INKD, fill_color="#FFEB00", fill_opacity=1, stroke_width=2).scale(0.4)
+        mark, note = text("?", 24), "More info\nneeded"
+    sign.next_to(line, RIGHT, buff=0)
+    mark.move_to(sign.get_center() if NODES[key][6] == "stop" else sign.get_center_of_mass())
+    words = text(note, 14).next_to(sign, RIGHT, buff=0.1)
+    return VGroup(by, line, sign, mark, words)
 
 
 class S05_RealityChart(MarkedSlide):
     def construct(self):
-        base = {k: make_node(k) for k in NODES}
-        wires = {k: make_link(k) for k in NODES if NODES[k][0]}
-        shown, on_screen = [], {}
-        view = [1.0, ORIGIN]                     # scale, world point at screen centre
+        world = {}
+        for k, node in NODES.items():
+            world[k] = card(k)
+            if node[0]:
+                world["wire " + k] = wire(k)
+                world.setdefault("stub " + node[0], stub(node[0]))
+            if node[6]:
+                world["end " + k] = ending(k)
+        shown = {}                          # name -> what is on screen
+        view = [1.0, ORIGIN]                # scale, world point at screen centre
 
-        def place(mob):
+        def place(name):
             s, c = view
-            return mob.copy().shift(-c).scale(s, about_point=ORIGIN).shift(DOWN * 0.35)
+            return world[name].copy().shift(-c).scale(s, about_point=ORIGIN, scale_stroke=True
+                                                      ).shift(DOWN * 0.45)
 
         def look_at(keys):
-            """Move our 'camera' so that these nodes fill the screen."""
-            pts = np.array([world(k) for k in keys])
-            lo, hi = pts.min(axis=0), pts.max(axis=0)
-            s = min(13.2 / (hi[0] - lo[0] + W), 5.8 / (hi[1] - lo[1] + H), 1.25)
-            view[0], view[1] = s, (lo + hi) / 2
-            moves = [Transform(on_screen[k], place(base[k])) for k in shown]
-            moves += [Transform(on_screen["~" + k], place(wires[k])) for k in shown if k in wires]
-            if moves:
-                self.play(*moves, run_time=1.2)
-
-        def reveal(*keys):
+            """Move our 'camera' so that these cards fill the screen."""
+            pts = np.array([pos(k) for k in keys])
+            lo = pts.min(axis=0) - [W / 2, H / 2, 0]
+            hi = pts.max(axis=0) + [W / 2, H / 2, 0]
             for k in keys:
-                anims = []
-                if k in wires:
-                    on_screen["~" + k] = place(wires[k])
-                    anims.append(Create(on_screen["~" + k]))
-                on_screen[k] = place(base[k])
-                anims.append(FadeIn(on_screen[k], shift=DOWN * 0.15))
-                self.play(*anims, run_time=0.8)
-                shown.append(k)
+                if NODES[k][6]:
+                    hi[0] = max(hi[0], pos(k)[0] + W / 2 + 3.0)
+            view[0] = min(13.4 / (hi[0] - lo[0]), 6.0 / (hi[1] - lo[1]), 1.2)
+            view[1] = (lo + hi) / 2
+            if shown:
+                self.play(*[Transform(m, place(n)) for n, m in shown.items()], run_time=1.5)
 
-        header = VGroup(Rectangle(width=14.3, height=0.95, stroke_width=0, fill_color=BG, fill_opacity=1))
-        title = label("RealityChart: P-101", 30)
-        key = VGroup(label("Action", 20, ORANGE), label("Condition", 20, FLOW),
-                     label("Unknown ?", 20, GOLD)).arrange(RIGHT, buff=0.4)
-        header.to_edge(UP, buff=0)
-        title.move_to(header).to_edge(LEFT, buff=0.4)
-        key.move_to(header).to_edge(RIGHT, buff=0.4)
-        header.add(title, key).set_z_index(5)
-        caveat = label("Teaching case: the evidence is illustrative", 16, MUTED).to_corner(DL, buff=0.2)
-        caveat.set_z_index(5)
+        def add(name, animation):
+            if name not in shown:
+                shown[name] = place(name)
+                self.play(animation(shown[name]), run_time=0.45)
 
-        def step(notes, frame_keys, *new):
+        def reveal(keys):
+            for k in keys:
+                parent = NODES[k][0]
+                if parent:
+                    add("stub " + parent, FadeIn)
+                    add("wire " + k, Create)
+                add(k, FadeIn)
+                if NODES[k][6]:
+                    add("end " + k, FadeIn)
+
+        paper = Rectangle(width=15, height=9, stroke_width=0, fill_color=WHITE, fill_opacity=1).set_z_index(-10)
+        band = Rectangle(width=14.3, height=1.05, stroke_width=0, fill_color=WHITE, fill_opacity=1)
+        band.to_edge(UP, buff=0).set_z_index(5)
+        title = headline("RealityChart: P-101", color=INKD).set_z_index(6)
+        caveat = text("Teaching case: the evidence is illustrative", 16, "#666666")
+        caveat.to_corner(DL, buff=0.15).add_background_rectangle(color=WHITE, opacity=1, buff=0.05).set_z_index(6)
+
+        def step(notes, frame, new):
             self.next_slide(notes=notes)
-            look_at(frame_keys)
-            reveal(*new)
+            look_at(frame)
+            reveal(new)
             self.mark_end()
 
-        # Step 1
-        self.next_slide(notes="Start with the effect, with no 'who'. It needs two causes: A seized, "
-                              "and B did not start. With either pump working, we keep the flow.")
-        view[0], view[1] = 0.9, (world("top") + world("a") + world("top") + world("b")) / 4
-        self.play(FadeIn(header, caveat))
-        reveal("top", "a", "b")
+        self.next_slide(notes="Start with the primary effect, with no 'who'. It needs two causes: "
+                              "A seized, and B did not start. With either pump working, we keep the flow.")
+        self.play(FadeIn(paper, band))
+        self.play(*draw_title(title))
+        self.play(FadeIn(caveat))
+        look_at(["top", "a", "b"])
+        reveal(["top", "a", "b"])
         self.mark_end()
 
         step("Why did A seize? The bearing was damaged, and we kept running it.",
-             ["a", "kept", "bearing"], "kept", "bearing")
-        step("Why was it kept running? The priority was low, and there was no spare.",
-             ["kept", "prio", "spare", "a"], "prio", "spare")
+             ["a", "kept", "bearing"], ["kept", "bearing"])
+        step("Why was it kept running? Low priority, and no spare.",
+             ["kept", "prio", "spare"], ["prio", "spare"])
         step("Why was the bearing damaged? A turning shaft, and water in the oil.",
-             ["bearing", "turn", "water"], "turn", "water")
-        step("Water needed both: a spray AND a worn isolator. Why was it worn? We do not know, "
-             "because the last record says only Pump Repaired.",
-             ["water", "spray", "worn", "why"], "spray", "worn", "why")
-        step("Now the other branch. Someone asked B to start, the starter had already failed, "
+             ["bearing", "turn", "water"], ["turn", "water"])
+        step("Water needed both: a spray AND a worn isolator. Why was it worn? We do not know: "
+             "the last record says only Pump Repaired.",
+             ["water", "spray", "worn"], ["spray", "worn"])
+        step("Now the other branch. The operator asked B to start, the starter had already failed, "
              "and nobody had found the fault.",
-             ["b", "start", "hidden"], "start", "starter", "hidden")
-        step("We do not yet know why the starter failed: that is an open question. It stayed "
-             "hidden because the test was postponed and nothing reminded us.",
-             ["hidden", "starter", "fault", "postp", "alert"], "fault", "postp", "alert")
+             ["b", "start", "starter", "hidden"], ["start", "starter", "hidden"])
+        step("The fault stayed hidden because the test was postponed and nothing reminded us.",
+             ["hidden", "postp", "alert"], ["postp", "alert"])
 
-        # The whole picture
         self.next_slide(notes="The whole chart. Let the room look in silence for four seconds.")
         look_at(list(NODES))
         self.wait(4)
         self.mark_end()
 
-        # Places to act
         self.next_slide(notes="One event, six places to act. A single chain of five whys would "
                               "have followed one path and missed the others.")
-        rings = VGroup(*[SurroundingRectangle(on_screen[k], color=GOOD, buff=0.08, stroke_width=6,
-                                              corner_radius=0.1) for k in ACT_HERE])
+        rings = VGroup(*[SurroundingRectangle(shown[k], color="#FF8C00", buff=0.05, stroke_width=6)
+                         for k in ACT_HERE])
+        closing = headline("One event. Six places to act.", color=INKD).set_z_index(6)
         self.play(LaggedStart(*[Create(r) for r in rings], lag_ratio=0.4), run_time=3)
-        line = label("One event. Six places to act.", 30, GOOD)
-        line.move_to(title).align_to(title, LEFT).set_z_index(6)
-        self.play(FadeOut(title), FadeIn(line, shift=UP * 0.2))
+        self.play(FadeOut(title))
+        self.play(*draw_title(closing))
         self.mark_end()
