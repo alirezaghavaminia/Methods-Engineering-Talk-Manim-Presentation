@@ -1,24 +1,25 @@
-from style import *
+from chart import *
 import textwrap
 
-CARD = "#181D26"
 ORANGE = "#FF9F43"
 WIDTHS = [3.0, 4.9, 2.3, 3.3]
 LEFT_EDGE = -sum(WIDTHS) / 2
 
 # cause, proposed action, owner, how we check
 ROWS = [
-    ("Repair given low priority", "Priority rule includes the health of the standby",
-     "Planning, Production", "Monthly review of priorities"),
+    ("Repair rated low priority", "Rule includes standby health. CM states the time left",
+     "Planning, Production, CM", "Monthly review of priorities"),
     ("No spare isolator", "List it as a critical spare, with a minimum stock",
      "Planning, Stores", "Stock count"),
     ("Hose sprayed the housing", "No water jet on bearing housings. Find out why it runs hot",
      "Operations", "Field rounds"),
-    ("Isolator worn", "Inspect it at every bearing job and record what failed",
+    ("Bearing isolator worn", "Inspect it at every bearing job and record what failed",
      "Maintenance, CMMS", "Failure mode on closed work orders"),
-    ("Test run postponed", "Postponing needs approval and a new date",
+    ("No rule to trace water", "Water in oil starts a search for its source",
+     "CM, Lab", "Each water result has a finding"),
+    ("Weekly test postponed", "Explain the changeover belief. Postponing needs a new date",
      "Operations", "Test runs done on time"),
-    ("No overdue alert", "CMMS alerts when a standby test is overdue",
+    ("No overdue-test alert", "CMMS alerts when a standby test is overdue",
      "CMMS", "Trigger one test alert"),
 ]
 
@@ -44,7 +45,7 @@ def node(text, colour, at, width=4.2):
     return VGroup(frame, words)
 
 
-class S06_Solutions(MarkedSlide):
+class S06_Solutions(ChartSlide):
     def construct(self):
         # Step 1: what makes a solution good
         title = headline("Is it a good solution?")
@@ -59,7 +60,7 @@ class S06_Solutions(MarkedSlide):
         # Steps 2-7: one row per click
         self.next_slide(notes="These are proposals to test with the owners, not decisions. First: priority.")
         self.play(FadeOut(title, tests))
-        title = headline("Six proposed actions")
+        title = headline("Seven proposed actions")
         header = cells(["Cause", "Proposed action", "Owner", "How we check"], 2.15, [MUTED] * 4, 20)
         rule = Line([LEFT_EDGE, 1.82, 0], [-LEFT_EDGE, 1.82, 0], color=MUTED, stroke_width=2)
         self.play(*draw_title(title))
@@ -70,14 +71,15 @@ class S06_Solutions(MarkedSlide):
             "Careful: the operator sprays to cool the pump. If we only ban the hose, we may create a new "
             "problem. A hot bearing housing is itself a warning.",
             "Record what failed, not just 'repaired'.",
+            "Changing the oil removes the symptom, not the source.",
             "A planned changeover is safer than finding a dead standby at night.",
             "The system should remind us, so memory is not the barrier.",
         ]
         for i, row in enumerate(ROWS):
             if i:
                 self.next_slide(notes=notes[i])
-            y = 1.38 - 0.84 * i
-            stripe = Rectangle(width=sum(WIDTHS), height=0.78, stroke_width=0,
+            y = 1.43 - 0.74 * i
+            stripe = Rectangle(width=sum(WIDTHS), height=0.7, stroke_width=0,
                                fill_color=CARD, fill_opacity=1).move_to([0, y, 0])
             line = cells(row, y, [GOLD, INK, FLOW, INK])
             self.play(FadeIn(stripe), FadeIn(line[0]))
@@ -97,32 +99,46 @@ class S06_Solutions(MarkedSlide):
         self.play(FadeIn(open_q, shift=UP * 0.3))
         self.mark_end()
 
-        # Step 9: one possible 5 Whys
-        self.next_slide(notes="Now the same event with a quick 5 Whys, the way it is often done: "
-                              "one answer to each why.")
+        # 5 Whys, shown on the RealityChart
+        self.next_slide(notes="Here is the whole chart again. Now imagine a quick 5 Whys, "
+                              "with one answer to each why.")
         self.play(*[FadeOut(m) for m in self.mobjects])
-        title = headline("One possible 5 Whys")
-        chain = ["P-101A seized", "Bearing damaged", "Water in the oil", "Hose sprayed the housing",
-                 "Operator error", "Action: retrain the operator"]
-        boxes = VGroup(*[node(t, BAD if i >= 4 else MUTED, [-3.3, 2.0 - 0.95 * i, 0])
-                         for i, t in enumerate(chain)])
-        arrows = VGroup(*[Arrow(a.get_bottom(), b.get_top(), buff=0.02, color=MUTED, stroke_width=4,
-                                max_tip_length_to_length_ratio=0.45)
-                          for a, b in zip(boxes[:-1], boxes[1:])])
+        self.build_chart()
+        chart = self.whole_chart()
+        title = headline("What would 5 Whys follow?")
         self.play(*draw_title(title))
-        self.play(FadeIn(boxes[0]))
-        for arrow, box in zip(arrows, boxes[1:]):
-            self.play(GrowArrow(arrow), FadeIn(box), run_time=0.55)
+        self.play(FadeIn(chart), run_time=1.5)
         self.mark_end()
 
-        # Step 10: what that path never visited
-        self.next_slide(notes="The causes this path never visited. The standby branch is missing completely.")
-        missed_title = label("Never reached:", 28, GOLD).move_to([3.2, 2.2, 0])
-        missed = VGroup(*[node(t, GOLD, ORIGIN) for t in (
-            "Repair given low priority", "No spare isolator", "Isolator worn",
-            "Test run postponed", "No overdue alert")]).arrange(DOWN, buff=0.22).move_to([3.2, -0.65, 0])
-        self.play(FadeIn(missed_title))
-        self.play(LaggedStart(*[FadeIn(m, shift=LEFT * 0.4) for m in missed], lag_ratio=0.4), run_time=3)
+        self.next_slide(notes="Why did it seize? Bearing damage. Why? Water entered. Why? The hose.")
+        path = ["a", "dam", "enter", "spray"]
+        parts = set(path) | {"stub a", "stub dam", "stub enter", "wire dam", "wire enter", "wire spray"}
+        others = [m for n, m in self.shown.items() if n not in parts]
+        self.play(*[m.animate.fade(0.82) for m in others], run_time=1.5)
+        for ring in self.rings(path):
+            self.play(Create(ring.set_color(WHITE)), run_time=0.7)
+            self.add(ring)
+        self.mark_end()
+
+        self.next_slide(notes="And there it usually stops: the operator. The action is retraining.")
+        verdict = label("5 Whys stops here:\n\"operator error\"", 26, BAD).to_corner(DL, buff=0.35)
+        arrow = Arrow(verdict.get_right(), self.shown["spray"].get_bottom(), color=BAD, buff=0.12)
+        self.play(FadeIn(verdict), GrowArrow(arrow))
+        self.mark_end()
+
+        self.next_slide(notes="Everything dim is what that path never visited, "
+                              "including the whole standby pump.")
+        missed = ["rule", "noest", "spare", "worn", "follow", "postp", "alert"]
+        glow = self.rings(missed)
+        # bring the missed causes part of the way back, ringed in gold
+        back = []
+        for k in missed:
+            target = self.place(k).fade(0.35)
+            back.append(Transform(self.shown[k], target))
+        closing = headline("What we might have missed", color=GOLD)
+        self.play(FadeOut(title))
+        self.play(*draw_title(closing))
+        self.play(FadeOut(arrow), *back, LaggedStart(*[Create(r) for r in glow], lag_ratio=0.3), run_time=3)
         self.mark_end()
 
         # Step 11: the fair comparison
