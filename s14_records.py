@@ -1,4 +1,4 @@
-"""Slide 8: from work orders to failure curves. All data is illustrative."""
+"""from work orders to failure curves. All data is illustrative."""
 from style import *
 import numpy as np
 
@@ -37,7 +37,7 @@ def bars(key, w, h, top=0.75):
     return VGroup(ax, rects, line)
 
 
-class S08_Records(MarkedSlide):
+class S14_Records(MarkedSlide):
     def clear_all(self):
         self.play(*[FadeOut(m) for m in self.mobjects if m is not self.end_dot])
 

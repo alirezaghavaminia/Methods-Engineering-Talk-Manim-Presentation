@@ -24,10 +24,10 @@ ROWS = [
 ]
 
 
-def cells(values, y, colours, size=19):
+def cells(values, y, colours, size=21):
     out, x = VGroup(), LEFT_EDGE
     for value, width, colour in zip(values, WIDTHS, colours):
-        words = label(textwrap.fill(value, int(width * 8.5)), size, colour, align=LEFT)
+        words = label(textwrap.fill(value, int(width * 7.8)), size, colour, align=LEFT)
         if words.width > width - 0.25:
             words.scale_to_fit_width(width - 0.25)
         words.move_to([x + 0.15, y, 0], LEFT)
@@ -45,7 +45,8 @@ def node(text, colour, at, width=4.2):
     return VGroup(frame, words)
 
 
-class S06_Solutions(ChartSlide):
+class S10_Solutions(ChartSlide):
+    TIMES = [0.5, 1, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1, 0.5]
     def construct(self):
         # Step 1: what makes a solution good
         title = headline("Is it a good solution?")
@@ -78,8 +79,8 @@ class S06_Solutions(ChartSlide):
         for i, row in enumerate(ROWS):
             if i:
                 self.next_slide(notes=notes[i])
-            y = 1.43 - 0.74 * i
-            stripe = Rectangle(width=sum(WIDTHS), height=0.7, stroke_width=0,
+            y = 1.4 - 0.76 * i
+            stripe = Rectangle(width=sum(WIDTHS), height=0.72, stroke_width=0,
                                fill_color=CARD, fill_opacity=1).move_to([0, y, 0])
             line = cells(row, y, [GOLD, INK, FLOW, INK])
             self.play(FadeIn(stripe), FadeIn(line[0]))

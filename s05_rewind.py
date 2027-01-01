@@ -130,9 +130,9 @@ MOMENTS = [
     ("Day -35", "The weekly test run of P-101B is postponed.",
      "Shift crew", 'The unit is busy and the standby is "there". Operators believe most shutdowns happen during changeovers, so it is not "the right time".', postponed_test, 0.72, -35,
      "The standby test is postponed, with no new date and no alert. Many operators believe changeovers cause most shutdowns. It is a common misbelief."),
-    ("Day -30", "A wash-down hose sprays the bearing housing.",
+    ("Day -30", "A routine wash-down sprays the bearing housing.",
      "Operator", "It cools the equipment, and housekeeping is a good habit.", wash_down, 0.65, -30,
-     "An operator washes down the area. The spray reaches the bearing housing of A."),
+     "Wash-downs are routine; this is one example. The spray reaches the bearing housing of A."),
     ("Day -25", "The oil sample shows water. The oil is changed.",
      "Lab, CM", "Bad oil out, fresh oil in.", oil_sample, 0.55, -25,
      "The lab finds water. The oil is changed. Nobody asks where the water came from."),
@@ -175,7 +175,8 @@ def pointer(day):
 TURN_M, TURN_H = 30, 5          # whole turns, so the hands finish on 02:10
 
 
-class S02_Rewind(MarkedSlide):
+class S05_Rewind(MarkedSlide):
+    TIMES = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.5, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
     def construct(self):
         # Step 1: wind the clock back 60 days
         centre = UP * 0.45

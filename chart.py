@@ -1,4 +1,4 @@
-"""The P-101 RealityChart, shared by slides 5 and 6."""
+"""The P-101 RealityChart, shared by slides 9 and 10."""
 from style import *
 import numpy as np
 import textwrap

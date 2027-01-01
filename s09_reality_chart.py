@@ -26,7 +26,8 @@ STEPS = [
 ]
 
 
-class S05_RealityChart(ChartSlide):
+class S09_RealityChart(ChartSlide):
+    TIMES = [1, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5]
     def construct(self):
         self.build_chart()
         band = Rectangle(width=14.3, height=1.05, stroke_width=0, fill_color=BG, fill_opacity=1)

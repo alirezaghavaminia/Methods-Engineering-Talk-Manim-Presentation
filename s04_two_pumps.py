@@ -77,7 +77,8 @@ def clock():
     return VGroup(dial, digits).to_corner(UL, buff=0.5)
 
 
-class S01_TwoPumps(MarkedSlide):
+class S04_TwoPumps(MarkedSlide):
+    TIMES = [1, 0.5, 0.5, 1]
     def construct(self):
         vessel, gas_in, gas_out = tower()
         a, b = pump(AX), pump(BX)

@@ -57,7 +57,8 @@ def arrows():
     return out
 
 
-class S03_HandOffs(MarkedSlide):
+class S06_HandOffs(MarkedSlide):
+    TIMES = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1, 1]
     def construct(self):
         boxes = {n: box(n) for n in STEPS}
         links = arrows()
@@ -83,7 +84,7 @@ class S03_HandOffs(MarkedSlide):
             fault = label(what, 20, colour).move_to([x, y - 0.25, 0])
             date = label(when, 16, MUTED).move_to([x, y - 0.7, 0])
             self.play(frame.animate.set_stroke(colour, 6), run_time=0.6)
-            self.play(Indicate(frame, color=colour, scale_factor=1.06),
+            self.play(pulse(boxes[n]),
                       FadeIn(fault, shift=UP * 0.2), FadeIn(date))
             self.mark_end()
 
@@ -92,9 +93,9 @@ class S03_HandOffs(MarkedSlide):
         need = label("needs steps 1 to 6", 20, FLOW).move_to([XS[1], LOW - 0.25, 0])
         self.play(boxes[7][0].animate.set_stroke(FLOW, 6), FadeIn(need))
         for n in range(1, 7):
-            pulse = Dot(radius=0.12, color=FLOW).move_to(links[n - 1].get_start())
-            self.play(pulse.animate.move_to(links[n - 1].get_end()), run_time=0.35, rate_func=linear)
-            self.remove(pulse)
+            spark = Dot(radius=0.12, color=FLOW).move_to(links[n - 1].get_start())
+            self.play(spark.animate.move_to(links[n - 1].get_end()), run_time=0.35, rate_func=linear)
+            self.remove(spark)
         self.mark_end()
 
         # The key line

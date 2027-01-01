@@ -56,40 +56,50 @@ def show_pump(scene):
 
 
 def show_isolator(scene):
-    title = label("Inside the bearing isolator", 30).to_edge(UP, buff=0.4)
-    shaft = block(-2.2, 2.2, -2.5, -1.8, METAL)
-    stator = VGroup(block(-1.5, 1.5, 1.25, 1.85, METAL),
-                    block(-0.95, -0.65, -0.6, 1.25, METAL), block(0.25, 0.55, -0.6, 1.25, METAL))
-    rotor = VGroup(block(-1.5, 1.5, -1.8, -1.05, ROTOR),
-                   block(-0.35, -0.05, -1.05, 0.8, ROTOR), block(0.85, 1.15, -1.05, 0.8, ROTOR))
+    """Upper half of the labyrinth, enlarged. Water tries to travel from right to left."""
+    title = label("Inside the bearing isolator", 34).to_edge(UP, buff=0.4)
+    shaft = block(-4.4, 4.4, -2.6, -1.9, METAL)
+    stator_base = block(-2.0, 2.0, 1.2, 1.9, METAL)
+    rotor_base = block(-2.0, 2.0, -1.9, -1.2, ROTOR)
+    stator = VGroup(*[block(x - 0.3, x + 0.3, -1.0, 1.2, METAL) for x in (-0.4, 1.2)])
+    rotor = VGroup(*[block(x - 0.3, x + 0.3, -1.2, 1.0, ROTOR) for x in (-1.2, 0.4)])
     names = VGroup(
-        label("Oil side", 26, GOLD).move_to([-3.8, 0.3, 0]),
-        label("Wash-down water", 26, FLOW).move_to([4.2, 0.9, 0]),
-        label("Fixed ring (housing)", 20, MUTED).next_to(stator, UP, buff=0.12),
-        label("Rotating ring (shaft)", 20, MUTED).move_to([3.3, -1.4, 0]),
+        label("Oil side", 28, GOLD).move_to([-3.6, 0.4, 0]),
+        label("Wash-down water", 28, FLOW).move_to([4.1, 0.7, 0]),
+        label("Fixed ring (in the housing)", 22, MUTED).next_to(stator_base, UP, buff=0.14),
+        label("Rotating ring (on the shaft)", 22, ROTOR).move_to([4.2, -1.45, 0]),
     )
-    state = label("Healthy: narrow, winding gap", 26, GOOD).to_edge(DOWN, buff=0.45)
-    scene.play(FadeIn(title, stator, rotor, shaft, names, state))
+    sump = block(-3.9, -2.05, -1.9, -1.35, OIL).set_stroke(width=0)
+    state = label("Healthy: a narrow, winding path. The water drains back out.", 28, GOOD).to_edge(DOWN, buff=0.35)
+    scene.play(FadeIn(title, shaft, sump), FadeIn(stator_base, stator, shift=DOWN * 0.5),
+               FadeIn(rotor_base, rotor, shift=UP * 0.5), run_time=1.5)
+    scene.play(FadeIn(names, state))
 
     def drops():
-        return VGroup(*[Dot([3.3 + 0.35 * i, 0.15 * (i % 2), 0], radius=0.09, color=FLOW)
-                        for i in range(5)])
+        return VGroup(*[Dot([3.0 + 0.3 * i, 0, 0], radius=0.08, color=FLOW) for i in range(6)]).set_z_index(3)
 
-    # healthy: the water is stopped and drains away
+    def route(*points):
+        return VMobject().set_points_as_corners([np.array([x, y, 0]) for x, y in points])
+
+    # healthy: the water goes a short way in, falls, and leaves again
+    back = route((3.0, 0), (1.72, 0), (1.72, -1.08), (3.4, -1.08))
     water = drops()
     scene.play(FadeIn(water))
-    scene.play(*[d.animate.move_to([1.35, -0.2, 0]) for d in water], run_time=1.5)
-    scene.play(*[d.animate.move_to([1.75, -1.6, 0]).set_opacity(0) for d in water], run_time=1.2)
+    scene.play(LaggedStart(*[MoveAlongPath(d, back) for d in water], lag_ratio=0.15), run_time=3)
+    scene.play(FadeOut(water))
 
-    # worn: the teeth wear short and the water gets through
-    worn = [p.animate.stretch_to_fit_height(0.75).align_to(p, UP) for p in stator[1:]]
-    worn += [p.animate.stretch_to_fit_height(0.75).align_to(p, DOWN) for p in rotor[1:]]
-    scene.play(*worn, Transform(state, label("Worn: the gap opens", 26, BAD).move_to(state)), run_time=1.5)
+    # worn: the teeth get thinner and shorter, and the path opens
+    worn = [p.animate.stretch_to_fit_width(0.3).stretch_to_fit_height(1.7).align_to(p, UP) for p in stator]
+    worn += [p.animate.stretch_to_fit_width(0.3).stretch_to_fit_height(1.7).align_to(p, DOWN) for p in rotor]
+    new_state = label("Worn: the gaps open, and water reaches the oil.", 28, BAD).move_to(state)
+    scene.play(*worn, Transform(state, new_state), run_time=1.5)
+    way = [(3.0, 0), (1.7, 0), (1.7, -0.9), (0.8, -0.9), (0.8, 0.85), (0.0, 0.85), (0.0, -0.9),
+           (-0.8, -0.9), (-0.8, 0.85), (-1.75, 0.85), (-1.75, -1.0), (-2.5, -1.45)]
+    trace = DashedVMobject(route(*way).set_stroke(FLOW, 3, opacity=0.6), num_dashes=60)
+    scene.play(Create(trace), run_time=1.5)
     water = drops()
     scene.play(FadeIn(water))
-    path = VMobject().set_points_as_corners(
-        [np.array(p) for p in ([3.3, 0, 0], [1.3, 0, 0], [0.2, 0.1, 0], [-1.2, 0, 0], [-2.4, -0.4, 0])])
-    scene.play(LaggedStart(*[MoveAlongPath(d, path) for d in water], lag_ratio=0.2), run_time=3)
-    pool = block(-3.6, -1.9, -0.95, -0.55, FLOW).set_stroke(width=0)
-    scene.play(*[d.animate.move_to(pool).set_opacity(0) for d in water], FadeIn(pool),
-               FadeIn(label("Water in the oil", 24, FLOW).next_to(pool, DOWN, buff=0.15)))
+    scene.play(LaggedStart(*[MoveAlongPath(d, route(*way)) for d in water], lag_ratio=0.12), run_time=4)
+    wet = block(-3.9, -2.05, -1.9, -1.68, FLOW).set_stroke(width=0)
+    scene.play(FadeOut(water, target_position=wet), FadeIn(wet),
+               FadeIn(label("Water in the oil", 26, FLOW).move_to([-3.4, -0.95, 0])))

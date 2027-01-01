@@ -1,4 +1,4 @@
-"""Slide 7: what should have protected us? The six failure patterns."""
+"""what should have protected us? The six failure patterns."""
 from style import *
 import numpy as np
 
@@ -38,7 +38,7 @@ def panel(key, centre):
     return VGroup(box, name, ax, line).shift(centre)
 
 
-class S07_SixPatterns(MarkedSlide):
+class S13_SixPatterns(MarkedSlide):
     def construct(self):
         # 1: bridge from the RCA
         self.next_slide(notes="(1 min) We can fix the causes we found. But we found them only because "
@@ -114,15 +114,15 @@ class S07_SixPatterns(MarkedSlide):
         self.next_slide(notes="(1 min) The largest is F: trouble when new, then flat. Nearly seven in ten.")
         for k in "BCDEF":
             self.play(FadeIn(shares[k], scale=1.8), run_time=0.6)
-        self.play(Indicate(panels["F"], color=GOLD, scale_factor=1.06))
+        self.play(pulse(VGroup(panels["F"], shares["F"]), 1.08), run_time=1.2)
         self.mark_end()
 
         # 7: age-related or not
         self.next_slide(notes="(1.5 min) A, B and C get more likely to fail with age: 11 percent. "
                               "Only A and B, 6 percent, have a clear wear-out point where a fixed "
                               "replacement age makes sense. The other 89 percent have no wear-out.")
-        top = SurroundingRectangle(VGroup(*[panels[k][0] for k in "ABC"]), color=BAD, buff=0.07, stroke_width=5)
-        bottom = SurroundingRectangle(VGroup(*[panels[k][0] for k in "DEF"]), color=GOOD, buff=0.07, stroke_width=5)
+        top = SurroundingRectangle(VGroup(*[panels[k][0] for k in "ABC"]), color=BAD, buff=0.05, stroke_width=4)
+        bottom = SurroundingRectangle(VGroup(*[panels[k][0] for k in "DEF"]), color=GOOD, buff=0.05, stroke_width=4)
         summary = VGroup(label("Red: rises with age, 11%", 28, BAD),
                          label("Green: no wear-out, 89%", 28, GOOD)).arrange(RIGHT, buff=1.2)
         summary.to_edge(DOWN, buff=0.35)

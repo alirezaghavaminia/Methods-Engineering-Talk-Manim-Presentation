@@ -30,7 +30,8 @@ def flame():
                   tongue(GOLD, 0.4).shift(DOWN * 0.38))
 
 
-class S04_Apollo(MarkedSlide):
+class S08_Apollo(MarkedSlide):
+    TIMES = [0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 1.5]
     def heading(self, text):
         return headline(text, 36)
 

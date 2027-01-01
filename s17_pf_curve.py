@@ -1,4 +1,4 @@
-"""Slide 10: the P-F curve. How much warning did we get?"""
+"""the P-F curve. How much warning did we get?"""
 from style import *
 import numpy as np
 
@@ -17,7 +17,7 @@ def on_curve(day):
     return np.array([X(day), -2.3 + 3.8 * health(day), 0])
 
 
-class S10_PFCurve(MarkedSlide):
+class S17_PFCurve(MarkedSlide):
     def clear_all(self):
         self.play(*[FadeOut(m) for m in self.mobjects if m is not self.end_dot])
 

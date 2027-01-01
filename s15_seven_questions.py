@@ -1,4 +1,4 @@
-"""Slide 9: which asset first, what it must do, and the seven RCM questions."""
+"""which asset first, what it must do, and the seven RCM questions."""
 from style import *
 import numpy as np
 
@@ -21,7 +21,7 @@ def box(text, width, colour, size=28, height=0.8):
     return VGroup(frame, label(text, size).move_to(frame))
 
 
-class S09_SevenQuestions(MarkedSlide):
+class S15_SevenQuestions(MarkedSlide):
     def clear_all(self):
         self.play(*[FadeOut(m) for m in self.mobjects if m is not self.end_dot])
 
